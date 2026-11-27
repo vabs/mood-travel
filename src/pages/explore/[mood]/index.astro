@@ -11,9 +11,7 @@ import {
 } from "../../../lib/explore";
 import { withBase } from "../../../lib/site";
 
-// Explore mode, depth 1: the ring. One page per mood. Type bubbles only exist
-// for types with at least one resource on a published journey from this mood
-// (absent, not dead ends); "explore next" chips come only from journeys.yaml.
+// Only show formats represented on published journeys from this feeling.
 
 export async function getStaticPaths() {
   const moods = await getCollection("moods");
@@ -48,11 +46,7 @@ export async function getStaticPaths() {
       props: {
         mood: mood.data,
         neighbors: moods.filter((candidate) => candidate.data.family === mood.data.family).sort((a, b) => ["mild", "medium", "intense"].indexOf(a.data.intensity) - ["mild", "medium", "intense"].indexOf(b.data.intensity)).map((candidate) => candidate.data),
-        types: typeEntries.map(([type, count], i) => ({
-          type,
-          count,
-          angle: -90 + i * (360 / typeEntries.length),
-        })),
+        types: typeEntries.map(([type, count]) => ({ type, count })),
         chips: deriveExploreNext(mood.data.id, journeyData, moodLabels),
       },
     };
@@ -67,8 +61,8 @@ const { mood, types, chips, neighbors } = Astro.props;
   description={mood.short_description}
 >
   <nav class="mode-toggle" aria-label="Mode">
-    <a class="explore-back" href={withBase("/explore/")}>← Back to all moods</a>
-    <a data-guided-link href={withBase(`/feeling/${mood.id}/`)}>Guided routes</a>
+    <a class="explore-back" href={withBase("/explore/")}>← All formats by feeling</a>
+    <a data-guided-link href={withBase(`/feeling/${mood.id}/`)}>Journeys for {mood.label}</a>
   </nav>
 
   <h1>{mood.label}</h1>
@@ -77,40 +71,20 @@ const { mood, types, chips, neighbors } = Astro.props;
     {neighbors.map((neighbor) => <li><a href={withBase(`/explore/${neighbor.id}/`)} aria-current={neighbor.id === mood.id ? "page" : undefined}>{neighbor.label}</a></li>)}
   </ul>
 
-  <div class="mood-ring" style={`--center-bg:var(--family-${mood.family});`}>
-    <p class="ring-center" data-family={mood.family}>{mood.label}</p>
-
-    {
-      types.length > 0 && (
-        <>
-          <div class="ring-tethers" aria-hidden="true">
-            {types.map(({ angle }) => (
-              <div class="tether" style={`--angle:${angle}deg;`} />
-            ))}
-          </div>
-          <ul class="ring-types" aria-label={`Available media for ${mood.label}`}>
-            {types.map(({ type, count, angle }) => (
-              <li style={`--angle:${angle}deg;`}>
-                <a
-                  class="type-bubble"
-                  href={withBase(`/explore/${mood.id}/${type}/`)}
-                  data-type={type}
-                >
-                  {TYPE_LABELS[type]}
-                  <span class="count">
-                    {count}
-                    <span class="visually-hidden">
-                      {count === 1 ? " resource" : " resources"}
-                    </span>
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </>
-      )
-    }
-  </div>
+  {types.length > 0 && (
+    <section aria-labelledby="format-heading" class="format-section">
+      <h2 id="format-heading">Choose a format</h2>
+      <ul class="format-list">
+        {types.map(({ type, count }) => (
+          <li><a class="type-bubble" href={withBase(`/explore/${mood.id}/${type}/`)} data-type={type}>
+            <strong>{TYPE_LABELS[type]}</strong>
+            <span class="count">{count} {count === 1 ? "resource" : "resources"}</span>
+            <span class="link-arrow" aria-hidden="true"></span>
+          </a></li>
+        ))}
+      </ul>
+    </section>
+  )}
 
   {
     types.length === 0 && (
@@ -125,7 +99,7 @@ const { mood, types, chips, neighbors } = Astro.props;
   {
     chips.length > 0 && (
       <section class="explore-next" aria-labelledby="explore-next-h">
-        <h2 id="explore-next-h">Explore next</h2>
+        <h2 id="explore-next-h">Related journeys</h2>
         <ul>
           {chips.map((chip) => (
             <li class="explore-next-chip">
@@ -134,7 +108,7 @@ const { mood, types, chips, neighbors } = Astro.props;
               </a>
               <p class="chip-rationale">{chip.rationale}</p>
               <a class="chip-guided" href={withBase(`/journey/${chip.journeyId}/`)}>
-                View this route in guided mode
+                View journey recommendations
               </a>
             </li>
           ))}

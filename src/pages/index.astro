@@ -19,28 +19,31 @@ const picks = ["eno-music-for-airports", "little-prince", "paddington-2"].flatMa
 });
 ---
 
-<BaseLayout title="How are you feeling?" wide>
-  <section class="home-hero">
+<BaseLayout title="Find something for how you feel" wide>
+  <section class="home-hero" aria-labelledby="home-heading">
     <div class="hero-copy">
-      <p class="eyebrow">Mood-travel</p>
-      <h1>How are you<br />feeling?</h1>
-      <p class="intro">Explore books, music, films and stories that might fit how you feel.</p>
+      <h1 id="home-heading">How are you <em>feeling?</em></h1>
+      <p class="intro">Find a book, film, song, or story to spend time with, starting from how you feel today.</p>
       <SearchForm compact />
       {featured.length > 0 && (
         <div class="featured-shortcuts"><span>Try</span><ul class="featured-terms">
           {featured.map((s) => <li><a href={withBase(`/feeling/${s.data.term.replace(/\s+/g, "-")}/`)}>{s.data.term}</a></li>)}
         </ul></div>
       )}
-      <a class="subtle-link" href={withBase("/feelings/")}>Browse every feeling</a>
+    </div>
+    <div class="hero-art" aria-hidden="true"></div>
+  </section>
+
+  <section class="home-feelings" aria-labelledby="start-heading">
+    <div class="section-heading">
+      <div><h2 id="start-heading">Start with a feeling</h2><p>Pick the word that feels closest today.</p></div>
+      <a href={withBase("/feelings/")}>All feelings</a>
     </div>
     <MoodAtlas />
   </section>
+
   <section class="home-collection" aria-labelledby="collection-heading">
-    <div class="section-heading"><div><p class="eyebrow">From the collection</p><h2 id="collection-heading">A few places to start.</h2></div><a href={withBase("/collection/")}>Browse the collection ↗</a></div>
+    <div class="section-heading"><h2 id="collection-heading">From the collection</h2><a href={withBase("/collection/")}>Browse all resources</a></div>
     <div class="preview-grid">{picks.map(({ resource, recommendation }) => <ResourcePreview resource={resource.data} recommendation={recommendation.data} />)}</div>
   </section>
-  <script>
-    import { initExploreNav } from "../scripts/explore-nav";
-    initExploreNav();
-  </script>
 </BaseLayout>

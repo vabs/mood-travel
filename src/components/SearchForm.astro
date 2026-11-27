@@ -2,8 +2,8 @@
 import { getCollection } from "astro:content";
 import { withBase } from "../lib/site";
 
-interface Props { compact?: boolean; }
-const { compact = false } = Astro.props;
+interface Props { compact?: boolean; browseFormats?: boolean; }
+const { compact = false, browseFormats = false } = Astro.props;
 
 const moods = await getCollection("moods");
 const synonyms = await getCollection("synonyms");
@@ -12,8 +12,8 @@ const datalistOptions = [
 ].sort();
 ---
 
-<form class:list={["search-form", { "search-compact": compact }]} action={withBase("/feelings/")} method="get" role="search">
-  <label class:list={{ "visually-hidden": compact }} for="feeling-search">What feels closest right now?</label>
+<form class:list={["search-form", { "search-compact": compact }]} action={withBase(browseFormats ? "/explore/" : "/feelings/")} data-browse-formats={browseFormats ? "" : undefined} method="get" role="search">
+  <label for="feeling-search">Search by feeling</label>
   <div class="search-row">
     <input
       id="feeling-search"
@@ -21,18 +21,15 @@ const datalistOptions = [
       type="text"
       list="known-terms"
       autocomplete="off"
-      placeholder="Try anxious, lonely, curious…"
+      placeholder="e.g. anxious"
     />
-    {!compact && <button type="submit">Browse feelings</button>}
-    <button type="submit" class="explore-submit" formaction={withBase("/explore/")} aria-label={compact ? "Explore this feeling" : undefined}>
-      {compact ? "↗" : "Explore moods"}
-    </button>
+    <button type="submit">{browseFormats ? "Find formats" : "Find routes"}</button>
   </div>
   <datalist id="known-terms">
     {datalistOptions.map((term) => <option value={term} />)}
   </datalist>
   <noscript>
-    <p>JavaScript is off — browse the full list of feelings below instead of live search.</p>
+    <p>Browse the feeling links to find a route.</p>
   </noscript>
 </form>
 <div id="live-results" aria-live="polite"></div>

@@ -1,4 +1,4 @@
-// Navigation conveniences for the Explore ring and leaf pages.
+// Navigation conveniences for the Explore directory, format, and resource pages.
 //
 // Every depth here is a real page, so back/forward, reload, sharing and
 // history are the browser's job — this script never touches history. It only
@@ -33,8 +33,7 @@ export function initExploreNav(): void {
   bindEscape();
 }
 
-// The field has a search box that consumes ?q=; the ring and leaf don't, so
-// they just pass it along on the links that lead back there. Links whose
+// Keep a query on format navigation when present in an incoming URL. Links whose
 // destination has no use for the query (the guided mood page, which already
 // carries the resolved mood in its path) are left alone.
 function carryQueryOntoLinks(): void {
@@ -73,12 +72,6 @@ function rememberFocusOnLeave(): void {
     if (!link) return;
     const id = link.dataset.moodId ?? link.dataset.type;
     if (id) writeSession(REFOCUS_PREFIX + window.location.pathname, id);
-
-    // Hand this one bubble the shared transition name so the browser morphs it
-    // into the next page's ring centre (.ring-center owns the same name). The
-    // name has to be unique per document, which is why it's set on click
-    // rather than rendered onto all 24 bubbles.
-    if (link.dataset.moodId) link.style.viewTransitionName = "mood-portal";
   });
 }
 

@@ -196,54 +196,28 @@ contributor-provided code.
   appeals, and removal/takedown handling.
 - Direct data PRs follow the same policy and CI as Issue Form submissions.
 
-## UI — neutral Mood Atlas
+## UI — editorial field guide
 
-The approved production direction is the refined Mood Atlas, shipped in the
-actual Astro routes. Both exploratory prototype directories have been removed.
+Warm paper surfaces, restrained plum text, and a terracotta accent carry across
+the static pages. Large serif headings mark the current choice. Format, time,
+availability, and content warnings use a readable sans-serif hierarchy.
 
-**Home.** A neutral, spatial arrangement of eight labeled mood-family circles
-sits beside “How are you feeling?”, free-text search, and common feeling
-shortcuts. Circles use the same neutral fill; restrained sage indicates hover
-and keyboard focus. No color ranks feelings as good or bad. On phones the
-same links become a stable three-column grid with readable labels and no drift.
+- **Start:** search or choose an everyday feeling. The landscape illustrates the
+  journey metaphor; links and text provide all navigation.
+- **Feelings:** eight family groups organise all 24 terms. Colour distinguishes
+  families without ranking them. Each group and feeling also has a text label.
+- **Journeys:** start with the feeling and show curated directions with previews.
+  The journey page highlights recommendation details and keeps filters nearby.
+- **Explore by format:** select a feeling, then choose from formats with published
+  resources. The directory uses stable links and the same family order.
+- **Collection:** browse by format and use deep links to the published
+  recommendation. The linked resource shows context and warnings before the
+  external action.
 
-**Collection.** Three recommendations introduce the catalog on the home page.
-Cards show media type, concrete duration when known, title and creator, with
-consistent borders, spacing and links. `/collection/` lists canonical resources
-with published placements, without duplicating resources or decorative fake
-cover artwork. Each card opens the relevant journey at its resource anchor.
-
-**Search and guided routes.** The existing synonym search and disambiguation
-remain available. Common terms and the full `/feelings/` list work as native
-links. Guided routes keep their editorial rationales and optional refinements;
-no form requires an emotional destination or promises a mood change.
-
-**Explore.** `/explore/` retains the optional all-24-feeling field and search.
-Desktop physics is an enhancement only and pauses on narrow viewports, reduced
-motion, user pause and hidden pages. The mobile layout is a stable three-column
-grid. `/explore/[mood]/` shows the mood, explicit neighboring intensity links,
-and circles only for media types with published resources. Uncovered moods
-show an honest empty state. Routes are curator-defined, never wheel opposites.
-
-**Resources.** Journey and media pages use readable cards with the title,
-creator, journey-specific rationale, time commitment, availability, content
-warnings, provenance and one external `Open resource` action. Details are
-visible without opening an accordion. Each card has a stable
-`#resource-<recommendation-id>` anchor, so collection links lead to a visible
-resource and show warnings before leaving the site.
-
-**Navigation and accessibility.** Every state uses real static links under the
-GitHub Pages `/mood-travel/` base path. Browser Back/Forward, reload and sharing
-work without client routing. Escape and focus restoration enhance Explore
-navigation. Native links and forms, skip link, visible keyboard focus, labeled
-search, reduced-motion support and meaningful reading order are preserved.
-The common header, footer, filters and empty states share the neutral palette.
-No prototype switcher or snapshot catalog is shipped.
-
-**Deployment.** The `main` branch runs the GitHub Actions Pages workflow. Source
-changes must be integrated into `src/`; pushing standalone mockups does not
-change the published UI. Verification includes the Pages run for the pushed
-commit and the actual served homepage.
+The GitHub Pages base path, existing static URLs, and resource anchors are
+part of the interface contract. Native links provide the browse baseline.
+Client-side search preserves an exact synonym and asks people to choose on
+uncertain matches. Filters keep the full list readable before enhancement.
 
 ## Open questions
 

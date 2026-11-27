@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import ResourceRow from "../../../components/ResourceRow.astro";
 import { contentWarningLabel } from "../../../lib/content-warnings";
+import { TYPE_LABELS } from "../../../lib/explore";
 import { withBase } from "../../../lib/site";
 
 export async function getStaticPaths() {
@@ -39,8 +40,8 @@ const { journey, grouped, allTempos, allAvailabilities, allWarnings } = Astro.pr
 
 <BaseLayout title={journey.name} description={journey.rationale}>
   <nav class="mode-toggle" aria-label="Breadcrumb">
-    <a href={withBase(`/explore/${journey.starting_mood_id.id}/`)}>← Explore {journey.starting_mood_id.id}</a>
-    <a href={withBase("/collection/")}>The collection ↗</a>
+    <a href={withBase(`/feeling/${journey.starting_mood_id.id}/`)}>← Journeys from {journey.starting_mood_id.id}</a>
+    <a href={withBase("/collection/")}>Collection</a>
   </nav>
   <h1>{journey.name}</h1>
   <p class="rationale">{journey.rationale}</p>
@@ -55,7 +56,7 @@ const { journey, grouped, allTempos, allAvailabilities, allWarnings } = Astro.pr
               <legend>Media type</legend>
               {grouped.map(({ type }) => (
                 <label>
-                  <input type="checkbox" name="type" value={type} /> {type}
+                  <input type="checkbox" name="type" value={type} /> {TYPE_LABELS[type]}
                 </label>
               ))}
             </fieldset>
@@ -95,10 +96,11 @@ const { journey, grouped, allTempos, allAvailabilities, allWarnings } = Astro.pr
     )
   }
 
+  <p class="empty-state" data-filter-empty hidden role="status">No recommendations match these filters. Change your selections to see more.</p>
   {
     grouped.map(({ type, entries }) => (
       <section class="type-group">
-        <h2>{type}</h2>
+        <h2>{TYPE_LABELS[type]}</h2>
         {entries.map(({ rec, resource }) => (
           <ResourceRow
             id={rec.id}

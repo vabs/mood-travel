@@ -1,4 +1,6 @@
 ---
+import type { ResourceType } from "../lib/explore";
+import type { Tempo } from "../lib/tempo";
 import { withBase } from "../lib/site";
 
 interface PreviewResource {
@@ -11,28 +13,28 @@ interface Props {
   name: string;
   rationale: string;
   manageableFeelings: string[];
-  availableTypes: string[];
-  availableTempos: string[];
+  options: { type: ResourceType; tempo: Tempo }[];
   preview: PreviewResource[];
+  resourceCount: number;
 }
 
-const { journeyId, name, rationale, manageableFeelings, availableTypes, availableTempos, preview } = Astro.props;
+const { journeyId, name, rationale, manageableFeelings, options, preview, resourceCount } = Astro.props;
 ---
 
 <li
   class="route-card"
   data-manageable-feelings={manageableFeelings.join(" ")}
-  data-types={availableTypes.join(" ")}
-  data-tempos={availableTempos.join(" ")}
+  data-options={JSON.stringify(options)}
 >
-  <h3><a href={withBase(`/journey/${journeyId}/`)}>{name}</a></h3>
+  <h3>{name}</h3>
+  <p class="route-match" data-route-match hidden></p>
   <p class="rationale">{rationale}</p>
   {
     preview.length > 0 && (
       <p class="preview">
-        Includes {preview.map((p) => `${p.title} (${p.type})`).join(", ")}
-        {preview.length === 1 ? "" : ", and more"}.
+        {`Includes ${preview.map((p) => `${p.title} (${p.type})`).join(", ")}${resourceCount > preview.length ? ", and more" : ""}.`}
       </p>
     )
   }
+  <a class="journey-action" data-journey-action href={withBase(`/journey/${journeyId}/`)}>View journey <span class="link-arrow" aria-hidden="true"></span><span class="visually-hidden"> · {name}</span></a>
 </li>

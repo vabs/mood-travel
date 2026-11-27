@@ -71,10 +71,10 @@ const { mood, type, entries, allTempos, allAvailabilities, allWarnings } = Astro
 >
   <nav class="mode-toggle" aria-label="Mode">
     <a class="explore-back" href={withBase(`/explore/${mood.id}/`)}>← Back to {mood.label}</a>
-    <a data-guided-link href={withBase(`/feeling/${mood.id}/`)}>Guided routes</a>
+    <a data-guided-link href={withBase(`/feeling/${mood.id}/`)}>Journeys for {mood.label}</a>
   </nav>
 
-  <h1>{mood.label} → {TYPE_LABELS[type]}</h1>
+  <h1>{TYPE_LABELS[type]} for {mood.label.toLowerCase()}</h1>
   <p class="leaf-intro">
     Ordered by editorial priority — how well each fits routes from {mood.label},
     not a measure of effectiveness.
@@ -120,6 +120,7 @@ const { mood, type, entries, allTempos, allAvailabilities, allWarnings } = Astro
     )
   }
 
+  <p class="empty-state" data-filter-empty hidden role="status">No recommendations match these filters. Change your selections to see more.</p>
   <ol class="leaf-list">
     {
       entries.map((entry) => (

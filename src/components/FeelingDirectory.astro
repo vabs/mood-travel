@@ -1,0 +1,29 @@
+---
+import { getCollection } from "astro:content";
+import { withBase } from "../lib/site";
+
+interface Props { browseFormats?: boolean }
+const { browseFormats = false } = Astro.props;
+const moods = await getCollection("moods");
+const intensityOrder = ["mild", "medium", "intense"];
+const ordered = [...moods].sort((a, b) =>
+  a.data.wheel_position - b.data.wheel_position ||
+  intensityOrder.indexOf(a.data.intensity) - intensityOrder.indexOf(b.data.intensity),
+);
+const families = [...new Set(ordered.map(({ data }) => data.family))];
+const prefix = browseFormats ? "/explore/" : "/feeling/";
+---
+<div class="family-directory">
+  {families.map((family) => (
+    <section class="mood-family-group">
+      <h2><span class="mood-dot" data-family={family} aria-hidden="true"></span>{family}</h2>
+      <ul>
+        {ordered.filter(({ data }) => data.family === family).map(({ data }) => (
+          <li><a href={withBase(`${prefix}${data.id}/`)} data-mood-id={browseFormats ? data.id : undefined}>
+            {data.label}<span class="link-arrow" aria-hidden="true"></span>
+          </a></li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</div>

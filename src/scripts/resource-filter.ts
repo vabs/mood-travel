@@ -7,6 +7,8 @@ export function initResourceFilter(): void {
 
   const rows = [...document.querySelectorAll<HTMLElement>(".resource-row")];
 
+  const empty = document.querySelector<HTMLElement>("[data-filter-empty]");
+
   function selected(name: string): string[] {
     return [...form!.querySelectorAll<HTMLInputElement>(`input[name="${name}"]:checked`)].map((i) => i.value);
   }
@@ -36,11 +38,23 @@ export function initResourceFilter(): void {
       if (item) item.hidden = hide;
     }
 
+    if (empty) empty.hidden = rows.some((row) => !row.hidden);
+
     for (const group of document.querySelectorAll<HTMLElement>(".type-group")) {
       const visibleRows = group.querySelectorAll(".resource-row:not([hidden])");
       group.hidden = visibleRows.length === 0;
     }
   }
 
+  const params = new URLSearchParams(window.location.search);
+  for (const input of form.querySelectorAll<HTMLInputElement>('input[name="type"], input[name="tempo"]')) {
+    if (params.has(input.name)) input.checked = params.getAll(input.name).includes(input.value);
+  }
+  if (form.querySelector('input[name="type"]:checked, input[name="tempo"]:checked')) {
+    const disclosure = form.closest("details");
+    if (disclosure && (params.has("type") || params.has("tempo"))) disclosure.open = true;
+  }
+
   form.addEventListener("change", apply);
+  apply();
 }

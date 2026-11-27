@@ -5,6 +5,8 @@ import MoodAcknowledgement from "../../../components/MoodAcknowledgement.astro";
 import CandidateList from "../../../components/CandidateList.astro";
 import RouteCard from "../../../components/RouteCard.astro";
 import { resolveSearch, type SearchableMood, type SearchableSynonym } from "../../../lib/resolveSearch";
+import { RESOURCE_TYPES, TYPE_LABELS } from "../../../lib/explore";
+import { tempoLabel } from "../../../lib/tempo";
 import { withBase } from "../../../lib/site";
 
 export async function getStaticPaths() {
@@ -50,20 +52,30 @@ function routesForMood(moodId: string) {
 
       return {
         journey,
+        resourceCount: recs.length,
         preview: recs.slice(0, 2).map(({ resource }) => ({ title: resource.data.title, type: resource.data.type })),
-        availableTypes: [...new Set(recs.map(({ resource }) => resource.data.type))],
-        availableTempos: [...new Set(recs.map(({ rec }) => rec.data.tempo))],
+        options: recs.map(({ resource, rec }) => ({ type: resource.data.type, tempo: rec.data.tempo })),
       };
     });
 }
 
 const routes = result.state === "exact" ? routesForMood(result.moodId) : [];
 const allManageableFeelings = [...new Set(routes.flatMap((r) => r.journey.data.manageable_feelings))];
-const allTypes = [...new Set(routes.flatMap((r) => r.availableTypes))];
-const allTempos = [...new Set(routes.flatMap((r) => r.availableTempos))];
+const options = routes.flatMap((r) => r.options);
+const types = RESOURCE_TYPES.filter((type) => options.some((option) => option.type === type));
+const tempos = (["quick", "steady", "slow-burn"] as const).filter((tempo) => options.some((option) => option.tempo === tempo));
+const filterGroups = [
+  { name: "type", label: "Format", options: types.map((type) => ({ value: type, label: TYPE_LABELS[type] })) },
+  { name: "tempo", label: "Time & attention", options: tempos.map((tempo) => ({ value: tempo, label: tempoLabel(tempo) })) },
+  { name: "direction", label: "What feels manageable?", options: routes.length > 1
+    ? allManageableFeelings.sort().map((value) => ({ value, label: value }))
+    : [] },
+].filter((group) => group.options.length > 1);
+const recommendationCount = options.length;
 ---
 
 <BaseLayout title={`Routes for "${displayQuery}"`}>
+  <nav class="mode-toggle" aria-label="Breadcrumb"><a href={withBase("/feelings/")}>← All feelings</a></nav>
   <h1>Routes for &ldquo;{displayQuery}&rdquo;</h1>
   {
     result.state === "exact" && (
@@ -75,53 +87,44 @@ const allTempos = [...new Set(routes.flatMap((r) => r.availableTempos))];
         />
         <p class="mode-toggle-inline">
           <a href={withBase(`/explore/${result.moodId}/`)}>
-            Explore {moodById(result.moodId).data.label} visually
+            Browse by format
           </a>
         </p>
         {routes.length === 0 ? (
           <p class="empty-state">
             We don't have curated routes from {moodById(result.moodId).data.label} yet.{" "}
-            <a href={withBase("/feelings/")}>Browse other feelings</a> that do.
+            <a href={withBase("/feelings/")}>Browse other feelings</a> or <a href={withBase("/collection/")}>open the collection</a>.
           </p>
         ) : (
           <>
-            {(allManageableFeelings.length > 0 || allTypes.length > 0 || allTempos.length > 0) && (
-              <details class="refine">
-                <summary>Refine these routes</summary>
+            {filterGroups.length > 0 && (
+              <details class="journey-refine" hidden>
+                <summary>
+                  <span>Refine recommendations</span>
+                  <span class="refine-selection" data-refine-selection hidden></span>
+                </summary>
                 <form class="refine-form">
-                  {allManageableFeelings.length > 0 && (
+                  <p class="refine-hint">Choose any options to find recommendations that fit.</p>
+                  {filterGroups.map((group) => (
                     <fieldset>
-                      <legend>What would feel manageable?</legend>
-                      {allManageableFeelings.map((f) => (
-                        <label>
-                          <input type="checkbox" name="manageable_feeling" value={f} /> {f}
-                        </label>
-                      ))}
+                      <legend>{group.label}</legend>
+                      <div class="refine-options">
+                        {group.options.map(({ value, label }) => (
+                          <label><input type="checkbox" name={group.name} value={value} /> <span>{label}</span></label>
+                        ))}
+                      </div>
                     </fieldset>
-                  )}
-                  {allTypes.length > 0 && (
-                    <fieldset>
-                      <legend>Media type</legend>
-                      {allTypes.map((t) => (
-                        <label>
-                          <input type="checkbox" name="media_type" value={t} /> {t}
-                        </label>
-                      ))}
-                    </fieldset>
-                  )}
-                  {allTempos.length > 0 && (
-                    <fieldset>
-                      <legend>Time &amp; attention</legend>
-                      {allTempos.map((t) => (
-                        <label>
-                          <input type="checkbox" name="tempo" value={t} /> {t}
-                        </label>
-                      ))}
-                    </fieldset>
-                  )}
+                  ))}
+                  <div class="refine-feedback">
+                    <p data-refine-status role="status">
+                      {recommendationCount} {recommendationCount === 1 ? "recommendation" : "recommendations"} to explore
+                    </p>
+                    <button type="reset" hidden>Clear filters</button>
+                  </div>
                 </form>
               </details>
             )}
+            <h2>{routes.length === 1 ? "Your journey" : "Choose a journey"}</h2>
             <ul class="route-cards">
               {routes.map((r) => (
                 <RouteCard
@@ -129,9 +132,9 @@ const allTempos = [...new Set(routes.flatMap((r) => r.availableTempos))];
                   name={r.journey.data.name}
                   rationale={r.journey.data.rationale}
                   manageableFeelings={r.journey.data.manageable_feelings}
-                  availableTypes={r.availableTypes}
-                  availableTempos={r.availableTempos}
+                  options={r.options}
                   preview={r.preview}
+                  resourceCount={r.resourceCount}
                 />
               ))}
             </ul>

@@ -1,4 +1,4 @@
-import { resolveSearch, type SearchableMood, type SearchableSynonym, type SearchResult } from "../lib/resolveSearch";
+import { resolveSearch, type SearchableMood, type SearchableSynonym } from "../lib/resolveSearch";
 import { withBase } from "../lib/site";
 
 interface SearchIndex {
@@ -6,102 +6,79 @@ interface SearchIndex {
   synonyms: SearchableSynonym[];
 }
 
-// Progressive enhancement over the prerendered /feeling/[term]/ pages. Typing
-// alone never navigates (WCAG 3.2.2 — no context change from mere input);
-// an exact match navigates only on an explicit Enter/submit. Candidates never
-// auto-navigate at all — the person must click a specific option.
 export function initLiveSearch(): void {
-  const form = document.querySelector<HTMLFormElement>(".search-form");
-  const input = document.getElementById("feeling-search") as HTMLInputElement | null;
-  const resultsEl = document.getElementById("live-results");
-  if (!form || !input || !resultsEl) return;
+  const input = document.querySelector<HTMLInputElement>("#feeling-search");
+  const form = input?.form;
+  const results = document.getElementById("live-results");
+  if (!form || !input || !results) return;
 
-  let index: SearchIndex | null = null;
-  let latestResult: SearchResult = { state: "empty" };
-  let debounceHandle: ReturnType<typeof setTimeout> | undefined;
+  const browseFormats = form.hasAttribute("data-browse-formats");
+  const prefix = browseFormats ? "/explore/" : "/feeling/";
+  let index: SearchIndex | undefined;
+  let debounce: ReturnType<typeof setTimeout>;
 
-  fetch(withBase("/search-index.json"))
-    .then((res) => res.json())
-    .then((data: SearchIndex) => {
-      index = data;
-      // A ?q= arriving from another page (e.g. the Explore/Guided mode toggle,
-      // or the form's native GET landing on /feelings/) used to be silently
-      // dropped — carry it into the input and resolve it once.
-      const carried = new URLSearchParams(window.location.search).get("q");
-      if (carried && !input.value) {
-        input.value = carried;
-        latestResult = resolveSearch(carried, data.moods, data.synonyms);
-        render(latestResult, data);
-      }
-    })
-    .catch(() => {
-      // Network/parse failure — the form's native GET to /feelings/ still works.
-    });
-
-  function render(result: SearchResult, index: SearchIndex) {
-    if (!resultsEl) return;
-    if (result.state === "empty") {
-      resultsEl.innerHTML = "";
-      return;
-    }
-    if (result.state === "exact") {
-      const mood = index.moods.find((m) => m.id === result.moodId);
-      resultsEl.innerHTML = `<div class="live-result">
-        <a href="${withBase(`/feeling/${result.moodId}/`)}">→ Routes for ${mood?.label ?? result.moodId}</a>
-      </div>`;
-      return;
-    }
-    if (result.state === "candidates") {
-      const items = result.candidates
-        .map((c) => {
-          const mood = index.moods.find((m) => m.id === c.moodId);
-          return `<li><a href="${withBase(`/feeling/${c.moodId}/`)}">${mood?.label ?? c.moodId}</a></li>`;
-        })
-        .join("");
-      resultsEl.innerHTML = `<div class="live-result">
-        <p>"${result.query}" could mean a few things — did you mean:</p>
-        <ul>${items}</ul>
-      </div>`;
-      return;
-    }
-    resultsEl.innerHTML = `<div class="live-result">
-      <p>No routes match "${result.query}" yet. <a href="${withBase("/feelings/")}">Browse every feeling</a> instead.</p>
-    </div>`;
+  function link(path: string, text: string): HTMLAnchorElement {
+    const anchor = document.createElement("a");
+    anchor.href = withBase(path);
+    anchor.textContent = text;
+    return anchor;
   }
 
-  input.addEventListener("input", () => {
-    if (!index) return;
-    clearTimeout(debounceHandle);
-    debounceHandle = setTimeout(() => {
-      if (!index) return;
-      latestResult = resolveSearch(input.value, index.moods, index.synonyms);
-      render(latestResult, index);
-    }, 150);
-  });
+  function update(submit = false): boolean {
+    if (!index) return false;
+    const result = resolveSearch(input!.value, index.moods, index.synonyms);
+    results!.replaceChildren();
+    if (result.state === "empty") return false;
 
-  form.addEventListener("submit", (event) => {
-    if (!index) return; // no JS index yet — fall back to the native GET
-
-    // The "Explore moods" submit button switches mode: an exact match opens
-    // that mood's ring directly; anything else falls through to the native
-    // GET, which carries ?q= to /explore/ so the search isn't discarded.
-    const submitter = (event as SubmitEvent).submitter;
-    if (submitter instanceof HTMLElement && submitter.classList.contains("explore-submit")) {
-      if (latestResult.state === "exact") {
-        event.preventDefault();
-        window.location.href = withBase(`/explore/${latestResult.moodId}/`);
+    const panel = document.createElement("div");
+    panel.className = "live-result";
+    const knownTerm = !browseFormats && index.synonyms.some(({ term }) => term === result.query);
+    if (result.state === "exact") {
+      const term = knownTerm ? result.query.replace(/\s+/g, "-") : result.moodId;
+      const mood = index.moods.find(({ id }) => id === result.moodId);
+      const match = link(`${prefix}${term}/`, `See ${browseFormats ? "formats" : "routes"} for ${knownTerm ? result.query : mood?.label ?? term}`);
+      if (submit) {
+        window.location.assign(match.href);
+        return true;
       }
-      return;
+      panel.append(match);
+    } else if (result.state === "candidates") {
+      const caption = document.createElement("p");
+      caption.textContent = `Which feeling is closest to “${result.query}”?`;
+      const choices = document.createElement("ul");
+      for (const { moodId } of result.candidates) {
+        const mood = index.moods.find(({ id }) => id === moodId);
+        const item = document.createElement("li");
+        item.append(link(`${prefix}${moodId}/`, mood?.label ?? moodId));
+        choices.append(item);
+      }
+      panel.append(caption, choices);
+    } else {
+      panel.append(`No routes match “${result.query}”. `);
+      panel.append(link(browseFormats ? "/explore/" : "/feelings/", "Browse all feelings"));
     }
+    results!.append(panel);
+    if (submit) panel.querySelector("a")?.focus();
+    return true;
+  }
 
-    if (latestResult.state === "exact") {
-      event.preventDefault();
-      window.location.href = withBase(`/feeling/${latestResult.moodId}/`);
-    } else if (latestResult.state === "candidates") {
-      // Never auto-navigate on an uncertain match — keep the disambiguation
-      // list on screen and let the person click a specific option.
-      event.preventDefault();
-    }
-    // 'empty' / 'no-match': let the native submission proceed to /feelings/.
+  fetch(withBase("/search-index.json"))
+    .then((response) => response.json())
+    .then((data: SearchIndex) => {
+      index = data;
+      if (!input.value) input.value = new URLSearchParams(window.location.search).get("q") ?? "";
+      update();
+    })
+    .catch(() => {
+      // The static feelings directory is the form's native destination.
+    });
+
+  input.addEventListener("input", () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => update(), 150);
+  });
+  form.addEventListener("submit", (event) => {
+    clearTimeout(debounce);
+    if (update(true)) event.preventDefault();
   });
 }
